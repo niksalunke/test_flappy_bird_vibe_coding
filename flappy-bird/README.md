@@ -1,16 +1,28 @@
-# React + Vite
+# Little Bird, Big Sky
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small Flappy Bird-style game built with React and Vite. The game is drawn
+with the Canvas API, so it does not need extra image or game-engine packages.
+The layout fits the browser window without page scrolling and scales the game
+to suit the available space.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm install
+npm run dev
+```
 
-## React Compiler
+Open the local URL printed by Vite to play.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Controls
 
-## Expanding the ESLint configuration
+- Press **Space** or **Up Arrow** to flap.
+- Click or tap the playfield to flap.
+- Press **P** or use the pause button to pause and resume.
+- Your best score, theme, and background-motion setting are saved in this browser.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Other commands
+
+- `npm run lint` checks the source code.
+- `npm run build` creates a production build in `dist`.
+- `npm run preview` serves the production build locally.
