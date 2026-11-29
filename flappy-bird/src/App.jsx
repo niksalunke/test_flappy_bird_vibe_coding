@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
-const GAME_WIDTH = 420
-const GAME_HEIGHT = 620
-const GROUND_HEIGHT = 64
+const GAME_WIDTH = 1200
+const GAME_HEIGHT = 570
+const GROUND_HEIGHT = 58
 const GROUND_TOP = GAME_HEIGHT - GROUND_HEIGHT
-const BIRD_X = 126
-const BIRD_RADIUS = 15
-const PIPE_WIDTH = 72
-const PIPE_GAP = 166
+const BIRD_START_Y = GAME_HEIGHT * 0.46
+const BIRD_X = 250
+const BIRD_RADIUS = 16
+const PIPE_WIDTH = 82
+const PIPE_GAP = 176
+const PIPE_SPACING = 520
+const PIPE_SPEED = 260
 
 function makePipe(x) {
-  const minTop = 82
-  const maxTop = GROUND_TOP - PIPE_GAP - 78
+  const minTop = 72
+  const maxTop = GROUND_TOP - PIPE_GAP - 72
 
   return {
     x,
@@ -25,7 +28,7 @@ function App() {
   const canvasRef = useRef(null)
   const gameRef = useRef({
     mode: 'ready',
-    birdY: 278,
+    birdY: BIRD_START_Y,
     velocity: 0,
     pipes: [],
     score: 0,
@@ -38,12 +41,43 @@ function App() {
     const savedBest = Number(window.localStorage.getItem('flappy-bird-best') || 0)
     return Number.isFinite(savedBest) ? savedBest : 0
   })
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem('flappy-bird-theme')
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      return savedTheme
+    }
+
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
+  })
+  const [motionEnabled, setMotionEnabled] = useState(() => {
+    const savedMotion = window.localStorage.getItem('flappy-bird-motion')
+    if (savedMotion === 'on' || savedMotion === 'off') {
+      return savedMotion === 'on'
+    }
+
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
   const bestRef = useRef(best)
+  const themeRef = useRef(theme)
 
   useEffect(() => {
     window.localStorage.setItem('flappy-bird-best', String(best))
     bestRef.current = best
   }, [best])
+
+  useEffect(() => {
+    window.localStorage.setItem('flappy-bird-theme', theme)
+    themeRef.current = theme
+  }, [theme])
+
+  useEffect(() => {
+    window.localStorage.setItem(
+      'flappy-bird-motion',
+      motionEnabled ? 'on' : 'off',
+    )
+  }, [motionEnabled])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -54,21 +88,23 @@ function App() {
     ).matches
     let frameId
     let lastFrameTime = 0
-    let viewScale = 1
+    let scaleX = 1
+    let scaleY = 1
 
     function resizeCanvas() {
       const pixelRatio = window.devicePixelRatio || 1
       const displayWidth = canvas.clientWidth
-      const displayHeight = displayWidth * (GAME_HEIGHT / GAME_WIDTH)
+      const displayHeight = canvas.clientHeight
 
-      viewScale = displayWidth / GAME_WIDTH
+      scaleX = displayWidth / GAME_WIDTH
+      scaleY = displayHeight / GAME_HEIGHT
       canvas.width = Math.round(displayWidth * pixelRatio)
       canvas.height = Math.round(displayHeight * pixelRatio)
       context.setTransform(
-        viewScale * pixelRatio,
+        scaleX * pixelRatio,
         0,
         0,
-        viewScale * pixelRatio,
+        scaleY * pixelRatio,
         0,
         0,
       )
@@ -76,9 +112,9 @@ function App() {
 
     function startGame() {
       game.mode = 'playing'
-      game.birdY = 278
+      game.birdY = BIRD_START_Y
       game.velocity = 0
-      game.pipes = [makePipe(GAME_WIDTH + 36)]
+      game.pipes = [makePipe(GAME_WIDTH * 0.72)]
       game.score = 0
       game.groundOffset = 0
       game.clock = 0
@@ -129,7 +165,9 @@ function App() {
     }
 
     function drawCloud(x, y, size) {
-      context.fillStyle = 'rgba(255, 255, 240, 0.78)'
+      context.fillStyle = themeRef.current === 'dark'
+        ? 'rgba(224, 238, 231, 0.22)'
+        : 'rgba(255, 255, 240, 0.78)'
       context.beginPath()
       context.arc(x, y, size * 0.48, Math.PI, 0)
       context.arc(x + size * 0.52, y - size * 0.24, size * 0.62, Math.PI, 0)
@@ -144,8 +182,11 @@ function App() {
       const gapBottom = pipe.gapTop + PIPE_GAP
       const capHeight = 24
       const capOverhang = 8
+      const pipeBody = themeRef.current === 'dark' ? '#547f75' : '#28796e'
+      const pipeShade = themeRef.current === 'dark' ? '#3d625c' : '#1c5f58'
+      const pipeHighlight = themeRef.current === 'dark' ? '#759b87' : '#399384'
 
-      context.fillStyle = '#28796e'
+      context.fillStyle = pipeBody
       context.fillRect(pipe.x, 0, PIPE_WIDTH, pipe.gapTop)
       context.fillRect(
         pipe.x,
@@ -154,7 +195,7 @@ function App() {
         GROUND_TOP - gapBottom,
       )
 
-      context.fillStyle = '#1c5f58'
+      context.fillStyle = pipeShade
       context.fillRect(pipe.x + PIPE_WIDTH - 12, 0, 12, pipe.gapTop)
       context.fillRect(
         pipe.x + PIPE_WIDTH - 12,
@@ -163,7 +204,7 @@ function App() {
         GROUND_TOP - gapBottom,
       )
 
-      context.fillStyle = '#399384'
+      context.fillStyle = pipeHighlight
       context.fillRect(pipe.x + 12, 0, 7, pipe.gapTop)
       context.fillRect(
         pipe.x + 12,
@@ -172,7 +213,7 @@ function App() {
         GROUND_TOP - gapBottom,
       )
 
-      context.fillStyle = '#28796e'
+      context.fillStyle = pipeBody
       context.fillRect(
         pipe.x - capOverhang,
         pipe.gapTop - capHeight,
@@ -185,7 +226,7 @@ function App() {
         PIPE_WIDTH + capOverhang * 2,
         capHeight,
       )
-      context.fillStyle = '#399384'
+      context.fillStyle = pipeHighlight
       context.fillRect(
         pipe.x + 8,
         pipe.gapTop - capHeight + 5,
@@ -246,35 +287,43 @@ function App() {
 
     function drawScene() {
       context.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT)
+      const isDark = themeRef.current === 'dark'
 
       const sky = context.createLinearGradient(0, 0, 0, GROUND_TOP)
-      sky.addColorStop(0, '#b8e4ed')
-      sky.addColorStop(1, '#e3f2d9')
+      sky.addColorStop(0, isDark ? '#183745' : '#b8e4ed')
+      sky.addColorStop(1, isDark ? '#405657' : '#e3f2d9')
       context.fillStyle = sky
       context.fillRect(0, 0, GAME_WIDTH, GROUND_TOP)
 
-      context.fillStyle = '#ffe08b'
+      context.fillStyle = isDark ? '#f5ebc3' : '#ffe08b'
       context.beginPath()
-      context.arc(326, 104, 35, 0, Math.PI * 2)
+      context.arc(1010, 100, 38, 0, Math.PI * 2)
       context.fill()
-      drawCloud(38, 135, 35)
-      drawCloud(270, 218, 26)
+      if (isDark) {
+        context.fillStyle = '#203f4a'
+        context.beginPath()
+        context.arc(1027, 85, 34, 0, Math.PI * 2)
+        context.fill()
+      }
+      drawCloud(72, 140, 38)
+      drawCloud(470, 218, 30)
+      drawCloud(765, 160, 42)
 
-      context.fillStyle = '#acd9c3'
+      context.fillStyle = isDark ? '#4d756e' : '#acd9c3'
       context.beginPath()
-      context.moveTo(0, 408)
-      context.quadraticCurveTo(95, 348, 182, 414)
-      context.quadraticCurveTo(282, 470, GAME_WIDTH, 382)
+      context.moveTo(0, 380)
+      context.quadraticCurveTo(210, 305, 410, 376)
+      context.quadraticCurveTo(730, 472, GAME_WIDTH, 354)
       context.lineTo(GAME_WIDTH, GROUND_TOP)
       context.lineTo(0, GROUND_TOP)
       context.closePath()
       context.fill()
 
-      context.fillStyle = '#85c5a9'
+      context.fillStyle = isDark ? '#365e59' : '#85c5a9'
       context.beginPath()
-      context.moveTo(0, 470)
-      context.quadraticCurveTo(110, 415, 210, 470)
-      context.quadraticCurveTo(315, 520, GAME_WIDTH, 440)
+      context.moveTo(0, 450)
+      context.quadraticCurveTo(240, 392, 510, 458)
+      context.quadraticCurveTo(820, 525, GAME_WIDTH, 424)
       context.lineTo(GAME_WIDTH, GROUND_TOP)
       context.lineTo(0, GROUND_TOP)
       context.closePath()
@@ -283,9 +332,9 @@ function App() {
       game.pipes.forEach(drawPipe)
       drawBird()
 
-      context.fillStyle = '#f4c968'
+      context.fillStyle = isDark ? '#96754f' : '#f4c968'
       context.fillRect(0, GROUND_TOP, GAME_WIDTH, GROUND_HEIGHT)
-      context.fillStyle = '#e5ad4e'
+      context.fillStyle = isDark ? '#765c42' : '#e5ad4e'
       context.fillRect(0, GROUND_TOP, GAME_WIDTH, 8)
 
       context.save()
@@ -293,12 +342,14 @@ function App() {
       context.rect(0, GROUND_TOP + 8, GAME_WIDTH, GROUND_HEIGHT - 8)
       context.clip()
       context.translate(-game.groundOffset, 0)
-      context.strokeStyle = 'rgba(137, 90, 43, 0.22)'
+      context.strokeStyle = isDark
+        ? 'rgba(43, 35, 30, 0.3)'
+        : 'rgba(137, 90, 43, 0.22)'
       context.lineWidth = 2
-      for (let x = -24; x < GAME_WIDTH + 48; x += 32) {
+      for (let x = -36; x < GAME_WIDTH + 54; x += 48) {
         context.beginPath()
         context.moveTo(x, GROUND_TOP + 12)
-        context.lineTo(x + 24, GAME_HEIGHT)
+        context.lineTo(x + 34, GAME_HEIGHT)
         context.stroke()
       }
       context.restore()
@@ -309,8 +360,8 @@ function App() {
         if (game.mode === 'ready') {
           game.clock += delta
           game.birdY = prefersReducedMotion
-            ? 278
-            : 278 + Math.sin(game.clock * 3) * 7
+            ? BIRD_START_Y
+            : BIRD_START_Y + Math.sin(game.clock * 3) * 7
         }
         return
       }
@@ -318,10 +369,10 @@ function App() {
       game.clock += delta
       game.velocity += 1500 * delta
       game.birdY += game.velocity * delta
-      game.groundOffset = (game.groundOffset + 140 * delta) % 32
+      game.groundOffset = (game.groundOffset + 230 * delta) % 48
 
       for (const pipe of game.pipes) {
-        pipe.x -= 155 * delta
+        pipe.x -= PIPE_SPEED * delta
         const gapBottom = pipe.gapTop + PIPE_GAP
 
         if (!pipe.passed && pipe.x + PIPE_WIDTH < BIRD_X) {
@@ -360,7 +411,7 @@ function App() {
 
       game.pipes = game.pipes.filter((pipe) => pipe.x + PIPE_WIDTH > -16)
       const lastPipe = game.pipes[game.pipes.length - 1]
-      if (!lastPipe || lastPipe.x < GAME_WIDTH - 220) {
+      if (!lastPipe || lastPipe.x < GAME_WIDTH - PIPE_SPACING) {
         game.pipes.push(makePipe(GAME_WIDTH + 24))
       }
 
@@ -424,9 +475,9 @@ function App() {
     }
 
     game.mode = 'playing'
-    game.birdY = 278
+    game.birdY = BIRD_START_Y
     game.velocity = 0
-    game.pipes = [makePipe(GAME_WIDTH + 36)]
+    game.pipes = [makePipe(GAME_WIDTH * 0.72)]
     game.score = 0
     game.groundOffset = 0
     game.clock = 0
@@ -458,13 +509,91 @@ function App() {
       : 'Fly again'
 
   return (
-    <div className="game-app">
+    <div className="game-app" data-theme={theme}>
+      <div
+        className={`weather-field weather-field-${theme}${motionEnabled ? ' weather-moving' : ''}`}
+        aria-hidden="true"
+      >
+        {Array.from({ length: 24 }, (_, index) => (
+          <span
+            key={index}
+            className={`weather-particle ${theme === 'light' ? 'autumn-leaf' : 'snowflake'}`}
+            style={{
+              left: `${(index * 47 + 4) % 100}%`,
+              animationDelay: `${-((index * 3) % 14)}s`,
+              animationDuration: `${12 + (index % 5) * 2}s`,
+              '--leaf-drift': `${((index % 5) - 2) * 32}px`,
+              '--leaf-drift-middle': `${((index % 5) - 2) * 16}px`,
+              '--particle-top': `${(index * 37) % 94}vh`,
+            }}
+          />
+        ))}
+        {theme === 'light' && (
+          <>
+            <svg className="weather-tree weather-tree-left" viewBox="0 0 220 270">
+              <path
+                className="tree-branches"
+                d="M73 278 C80 220 85 155 102 62 M83 195 C47 169 30 146 16 115 M89 167 C126 145 147 115 164 83 M78 224 C46 209 28 188 19 161 M96 119 C74 94 69 70 66 43 M109 99 C137 85 146 63 152 39"
+              />
+              <g className="tree-leaves">
+                <circle cx="18" cy="111" r="13" /><circle cx="31" cy="127" r="12" />
+                <circle cx="49" cy="148" r="13" /><circle cx="63" cy="158" r="12" />
+                <circle cx="161" cy="79" r="14" /><circle cx="145" cy="96" r="13" />
+                <circle cx="130" cy="119" r="12" /><circle cx="115" cy="132" r="12" />
+                <circle cx="64" cy="39" r="13" /><circle cx="78" cy="62" r="12" />
+                <circle cx="88" cy="81" r="12" /><circle cx="151" cy="35" r="13" />
+              </g>
+            </svg>
+            <svg className="weather-tree weather-tree-right" viewBox="0 0 220 270">
+              <path
+                className="tree-branches"
+                d="M73 278 C80 220 85 155 102 62 M83 195 C47 169 30 146 16 115 M89 167 C126 145 147 115 164 83 M78 224 C46 209 28 188 19 161 M96 119 C74 94 69 70 66 43 M109 99 C137 85 146 63 152 39"
+              />
+              <g className="tree-leaves">
+                <circle cx="18" cy="111" r="13" /><circle cx="31" cy="127" r="12" />
+                <circle cx="49" cy="148" r="13" /><circle cx="63" cy="158" r="12" />
+                <circle cx="161" cy="79" r="14" /><circle cx="145" cy="96" r="13" />
+                <circle cx="130" cy="119" r="12" /><circle cx="115" cy="132" r="12" />
+                <circle cx="64" cy="39" r="13" /><circle cx="78" cy="62" r="12" />
+                <circle cx="88" cy="81" r="12" /><circle cx="151" cy="35" r="13" />
+              </g>
+            </svg>
+          </>
+        )}
+      </div>
       <header className="site-header">
         <div className="wordmark" aria-label="Little Bird, Big Sky">
           <span className="wordmark-bird" aria-hidden="true">✦</span>
           <span>little bird <span className="wordmark-comma">,</span> big sky</span>
         </div>
-        <span className="header-note">A small game of big skies</span>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="motion-toggle"
+            aria-label={`${motionEnabled ? 'Pause' : 'Enable'} background motion`}
+            aria-pressed={motionEnabled}
+            onClick={() => setMotionEnabled((enabled) => !enabled)}
+          >
+            <span className="motion-toggle-icon" aria-hidden="true">≈</span>
+            <span className="header-action-label">
+              Motion {motionEnabled ? 'on' : 'off'}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+            aria-pressed={theme === 'dark'}
+            onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+          >
+            <span className="theme-toggle-icon" aria-hidden="true">
+              {theme === 'light' ? '☾' : '☼'}
+            </span>
+            <span className="header-action-label">
+              {theme === 'light' ? 'Dark mode' : 'Light mode'}
+            </span>
+          </button>
+        </div>
       </header>
 
       <main className="game-layout">
@@ -518,7 +647,7 @@ function App() {
           </div>
         </section>
 
-        <aside className="flight-notes" aria-label="Flight details and controls">
+        <aside className="flight-notes flight-notes-left" aria-label="Best flight">
           <section className="best-flight">
             <span className="note-icon note-icon-sun" aria-hidden="true">✳</span>
             <p className="eyebrow">Your best flight</p>
@@ -528,6 +657,12 @@ function App() {
             </p>
           </section>
 
+          <p className="side-note">
+            The ground is lovely, but try not to meet it.
+          </p>
+        </aside>
+
+        <aside className="flight-notes flight-notes-right" aria-label="Flight controls">
           <section className="controls-note">
             <h2>How to fly</h2>
             <p>Give the bird a little lift to sail through each gap.</p>
@@ -535,18 +670,17 @@ function App() {
               <li><kbd>Space</kbd><span>Flap your wings</span></li>
               <li><kbd>↑</kbd><span>Flap your wings</span></li>
               <li><span className="tap-icon" aria-hidden="true">↗</span><span>Tap or click the sky</span></li>
+              <li><kbd>P</kbd><span>Pause or resume</span></li>
             </ul>
           </section>
-
-          <p className="side-note">
-            The ground is lovely, but try not to meet it.
-          </p>
         </aside>
       </main>
 
       <footer className="site-footer">
         <span>Made for daydreamers and determined flappers.</span>
-        <span className="footer-sun" aria-hidden="true">☼</span>
+        <span className="footer-sun" aria-hidden="true">
+          {theme === 'light' ? '☼' : '☾'}
+        </span>
       </footer>
     </div>
   )

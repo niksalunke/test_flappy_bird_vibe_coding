@@ -2,6 +2,8 @@
 
 A small Flappy Bird-style game built with React and Vite. The game is drawn
 with the Canvas API, so it does not need extra image or game-engine packages.
+The layout fits the browser window without page scrolling and scales the game
+to suit the available space.
 
 ## Run locally
 
@@ -17,7 +19,7 @@ Open the local URL printed by Vite to play.
 - Press **Space** or **Up Arrow** to flap.
 - Click or tap the playfield to flap.
 - Press **P** or use the pause button to pause and resume.
-- Your best score is saved in this browser.
+- Your best score, theme, and background-motion setting are saved in this browser.
 
 ## Other commands
 
