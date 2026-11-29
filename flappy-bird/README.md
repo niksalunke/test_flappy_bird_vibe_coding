@@ -26,3 +26,12 @@ Open the local URL printed by Vite to play.
 - `npm run lint` checks the source code.
 - `npm run build` creates a production build in `dist`.
 - `npm run preview` serves the production build locally.
+
+## Host on GitHub Pages
+
+The GitHub Actions workflow builds and deploys the game whenever app files are
+updated on `main`. Once the first deployment succeeds, play at:
+
+<https://niksalunke.github.io/test_flappy_bird_vibe_coding/>
+
+GitHub Pages is free for public repositories within GitHub's usage limits.
